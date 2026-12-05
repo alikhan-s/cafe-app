@@ -24,10 +24,6 @@ const ProductListScreen = () => {
     const [uploading, setUploading] = useState(false);
     const [loadingSave, setLoadingSave] = useState(false);
 
-    useEffect(() => {
-        fetchProducts();
-    }, []);
-
     const fetchProducts = async () => {
         try {
             setLoading(true);
@@ -39,6 +35,30 @@ const ProductListScreen = () => {
             setLoading(false);
         }
     };
+
+    useEffect(() => {
+        let ignore = false;
+
+        const loadProducts = async () => {
+            try {
+                const { data } = await axios.get('/menu');
+                if (!ignore) {
+                    setProducts(data.menuItems || data);
+                    setLoading(false);
+                }
+            } catch (err) {
+                if (!ignore) {
+                    setError(err.response?.data?.message || err.message);
+                    setLoading(false);
+                }
+            }
+        };
+
+        loadProducts();
+        return () => {
+            ignore = true;
+        };
+    }, []);
 
     const deleteHandler = async (id) => {
         if (window.confirm('Are you sure you want to delete this product?')) {

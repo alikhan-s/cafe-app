@@ -9,7 +9,7 @@ const generateToken = (id) => {
 
 const registerUser = async (req, res, next) => {
     try {
-        const { username, email, password, role } = req.body;
+        const { username, email, password } = req.body;
 
         const userExists = await User.findOne({ email });
 
@@ -22,7 +22,7 @@ const registerUser = async (req, res, next) => {
             username,
             email,
             password,
-            role,
+            role: 'user',
         });
 
         if (user) {

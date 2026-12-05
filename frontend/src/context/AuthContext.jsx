@@ -1,24 +1,18 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import React, { useState } from 'react';
 import axios from '../api/axios';
 import { toast } from 'react-toastify';
-
-const AuthContext = createContext();
-
-export const useAuth = () => {
-    return useContext(AuthContext);
-};
+import { AuthContext } from './useAuth';
 
 export const AuthProvider = ({ children }) => {
-    const [userInfo, setUserInfo] = useState(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        const storedUserInfo = localStorage.getItem('userInfo');
-        if (storedUserInfo) {
-            setUserInfo(JSON.parse(storedUserInfo));
+    const [userInfo, setUserInfo] = useState(() => {
+        try {
+            const storedUserInfo = localStorage.getItem('userInfo');
+            return storedUserInfo ? JSON.parse(storedUserInfo) : null;
+        } catch {
+            return null;
         }
-        setLoading(false);
-    }, []);
+    });
+    const loading = false;
 
     const login = async (email, password) => {
         try {

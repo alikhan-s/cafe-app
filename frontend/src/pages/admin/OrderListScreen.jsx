@@ -9,10 +9,6 @@ const OrderListScreen = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
-    useEffect(() => {
-        fetchOrders();
-    }, []);
-
     const fetchOrders = async () => {
         try {
             setLoading(true);
@@ -26,6 +22,30 @@ const OrderListScreen = () => {
             setLoading(false);
         }
     };
+
+    useEffect(() => {
+        let ignore = false;
+
+        const loadOrders = async () => {
+            try {
+                const { data } = await axios.get('/orders');
+                if (!ignore) {
+                    setOrders(data.orders || data);
+                    setLoading(false);
+                }
+            } catch (err) {
+                if (!ignore) {
+                    setError(err.response?.data?.message || err.message);
+                    setLoading(false);
+                }
+            }
+        };
+
+        loadOrders();
+        return () => {
+            ignore = true;
+        };
+    }, []);
 
     const deliverHandler = async (id) => {
         try {
