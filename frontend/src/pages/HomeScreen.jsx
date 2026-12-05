@@ -23,7 +23,27 @@ const HomeScreen = () => {
     };
 
     useEffect(() => {
-        fetchProducts();
+        let ignore = false;
+
+        const loadInitialProducts = async () => {
+            try {
+                const { data } = await axios.get('/menu?keyword=');
+                if (!ignore) {
+                    setProducts(data.menuItems);
+                    setLoading(false);
+                }
+            } catch (err) {
+                if (!ignore) {
+                    setError(err.response?.data?.message || err.message);
+                    setLoading(false);
+                }
+            }
+        };
+
+        loadInitialProducts();
+        return () => {
+            ignore = true;
+        };
     }, []);
 
     const handleSearch = (e) => {

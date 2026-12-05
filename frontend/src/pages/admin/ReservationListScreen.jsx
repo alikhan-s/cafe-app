@@ -10,10 +10,6 @@ const ReservationListScreen = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
-    useEffect(() => {
-        fetchReservations();
-    }, []);
-
     const fetchReservations = async () => {
         try {
             setLoading(true);
@@ -25,6 +21,30 @@ const ReservationListScreen = () => {
             setLoading(false);
         }
     };
+
+    useEffect(() => {
+        let ignore = false;
+
+        const loadReservations = async () => {
+            try {
+                const { data } = await axios.get('/reservations');
+                if (!ignore) {
+                    setReservations(data);
+                    setLoading(false);
+                }
+            } catch (err) {
+                if (!ignore) {
+                    setError(err.response?.data?.message || err.message);
+                    setLoading(false);
+                }
+            }
+        };
+
+        loadReservations();
+        return () => {
+            ignore = true;
+        };
+    }, []);
 
     const updateStatusHandler = async (id, status) => {
         if (window.confirm(`Are you sure you want to mark this as ${status}?`)) {

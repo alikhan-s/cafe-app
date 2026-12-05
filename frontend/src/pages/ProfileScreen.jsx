@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import axios from '../api/axios';
 import { toast } from 'react-toastify';
 import Loader from '../components/Loader';
@@ -9,8 +9,8 @@ const ProfileScreen = () => {
     const { userInfo, updateUser } = useAuth();
 
     // Profile state
-    const [username, setUsername] = useState('');
-    const [email, setEmail] = useState('');
+    const [username, setUsername] = useState(userInfo?.username || '');
+    const email = userInfo?.email || '';
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [loadingUpdate, setLoadingUpdate] = useState(false);
@@ -28,37 +28,49 @@ const ProfileScreen = () => {
     const [activeTab, setActiveTab] = useState('orders'); // 'orders' or 'reservations'
 
     useEffect(() => {
-        if (userInfo) {
-            setUsername(userInfo.username);
-            setEmail(userInfo.email);
-            fetchMyOrders();
-            fetchMyReservations();
+        if (!userInfo) {
+            return;
         }
+
+        let ignore = false;
+
+        const loadMyOrders = async () => {
+            try {
+                const { data } = await axios.get('/orders/my');
+                if (!ignore) {
+                    setOrders(data);
+                    setLoadingOrders(false);
+                }
+            } catch (err) {
+                if (!ignore) {
+                    setErrorOrders(err.response?.data?.message || err.message);
+                    setLoadingOrders(false);
+                }
+            }
+        };
+
+        const loadMyReservations = async () => {
+            try {
+                const { data } = await axios.get('/reservations/my');
+                if (!ignore) {
+                    setReservations(data);
+                    setLoadingReservations(false);
+                }
+            } catch (err) {
+                if (!ignore) {
+                    setErrorReservations(err.response?.data?.message || err.message);
+                    setLoadingReservations(false);
+                }
+            }
+        };
+
+        loadMyOrders();
+        loadMyReservations();
+
+        return () => {
+            ignore = true;
+        };
     }, [userInfo]);
-
-    const fetchMyOrders = async () => {
-        try {
-            setLoadingOrders(true);
-            const { data } = await axios.get('/orders/my');
-            setOrders(data);
-            setLoadingOrders(false);
-        } catch (err) {
-            setErrorOrders(err.response?.data?.message || err.message);
-            setLoadingOrders(false);
-        }
-    };
-
-    const fetchMyReservations = async () => {
-        try {
-            setLoadingReservations(true);
-            const { data } = await axios.get('/reservations/my');
-            setReservations(data);
-            setLoadingReservations(false);
-        } catch (err) {
-            setErrorReservations(err.response?.data?.message || err.message);
-            setLoadingReservations(false);
-        }
-    };
 
     const submitHandler = async (e) => {
         e.preventDefault();
