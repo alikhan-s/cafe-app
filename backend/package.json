@@ -8,6 +8,7 @@
     "dev": "nodemon server.js",
     "lint": "eslint .",
     "test": "jest --runInBand",
+    "seed": "node scripts/seed.js",
     "create-admin": "node scripts/createAdmin.js"
   },
   "keywords": [],
