@@ -1,0 +1,160 @@
+@baseUrl = http://localhost:5000/api
+@userToken = replace_with_customer_jwt_token
+@adminToken = replace_with_admin_jwt_token
+@menuItemId = replace_with_menu_item_id
+@orderId = replace_with_order_id
+@reservationId = replace_with_reservation_id
+
+### ============================================================================
+### Auth
+### ============================================================================
+
+### Register a new user (always assigned role "user")
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "alice",
+  "email": "alice@example.com",
+  "password": "password123"
+}
+
+### Login user
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "alice@example.com",
+  "password": "password123"
+}
+
+### ============================================================================
+### Users (Authenticated)
+### ============================================================================
+
+### Get current user profile
+GET {{baseUrl}}/users/profile
+Authorization: Bearer {{userToken}}
+
+### Update current user profile
+PUT {{baseUrl}}/users/profile
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "username": "alice_updated",
+  "email": "alice@example.com"
+}
+
+### ============================================================================
+### Menu
+### ============================================================================
+
+### Get paginated menu items (optional keyword search)
+GET {{baseUrl}}/menu?keyword=latte&page=1&pageSize=10
+
+### Create a menu item (Admin only)
+POST {{baseUrl}}/menu
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Caramel Macchiato",
+  "category": "Coffee",
+  "description": "Espresso with steamed milk, vanilla syrup, and caramel drizzle.",
+  "price": 5.25,
+  "image": "https://images.unsplash.com/photo-1485808191679-5f86510681a2?auto=format&fit=crop&w=600&q=80",
+  "isAvailable": true
+}
+
+### Update a menu item (Admin only)
+PUT {{baseUrl}}/menu/{{menuItemId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "price": 5.5,
+  "isAvailable": true
+}
+
+### Delete a menu item (Admin only)
+DELETE {{baseUrl}}/menu/{{menuItemId}}
+Authorization: Bearer {{adminToken}}
+
+### ============================================================================
+### Orders
+### ============================================================================
+
+### Create a new order (totals are computed server-side)
+POST {{baseUrl}}/orders
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "orderItems": [
+    {
+      "product": "{{menuItemId}}",
+      "qty": 2
+    }
+  ]
+}
+
+### Get logged-in user's orders
+GET {{baseUrl}}/orders/my
+Authorization: Bearer {{userToken}}
+
+### Get all orders (Admin only)
+GET {{baseUrl}}/orders?page=1&pageSize=10
+Authorization: Bearer {{adminToken}}
+
+### Mark an order as delivered (Admin only)
+PUT {{baseUrl}}/orders/{{orderId}}/deliver
+Authorization: Bearer {{adminToken}}
+
+### ============================================================================
+### Reservations
+### ============================================================================
+
+### Create a table reservation
+POST {{baseUrl}}/reservations
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "date": "2026-12-20T18:30:00.000Z",
+  "guestCount": 4,
+  "tableNumber": 7
+}
+
+### Get logged-in user's reservations
+GET {{baseUrl}}/reservations/my
+Authorization: Bearer {{userToken}}
+
+### Get all reservations (Admin only)
+GET {{baseUrl}}/reservations
+Authorization: Bearer {{adminToken}}
+
+### Update reservation status (Admin only: pending | confirmed | cancelled)
+PUT {{baseUrl}}/reservations/{{reservationId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "confirmed"
+}
+
+### ============================================================================
+### Uploads (Admin only)
+### ============================================================================
+
+### Upload a menu item image (JPEG, PNG, or WebP, max 2 MB)
+POST {{baseUrl}}/upload
+Authorization: Bearer {{adminToken}}
+Content-Type: multipart/form-data; boundary=----CafeUploadBoundary
+
+------CafeUploadBoundary
+Content-Disposition: form-data; name="image"; filename="home-menu.png"
+Content-Type: image/png
+
+< ./docs/screenshots/home-menu.png
+------CafeUploadBoundary--
