@@ -2,7 +2,6 @@ const path = require('path');
 const express = require('express');
 const multer = require('multer');
 const { v2: cloudinary } = require('cloudinary');
-const { CloudinaryStorage } = require('multer-storage-cloudinary');
 const dotenv = require('dotenv');
 
 if (process.env.NODE_ENV !== 'test') {
@@ -24,13 +23,26 @@ cloudinary.config({
     api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-const storage = new CloudinaryStorage({
-    cloudinary,
-    params: {
-        folder: 'cafe-menu',
-        allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
-    },
-});
+const storage = multer.memoryStorage();
+
+const uploadBufferToCloudinary = (buffer) =>
+    new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+            {
+                folder: 'cafe-menu',
+                allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+                resource_type: 'image',
+            },
+            (error, result) => {
+                if (error) {
+                    return reject(error);
+                }
+                return resolve(result);
+            }
+        );
+
+        stream.end(buffer);
+    });
 
 const fileFilter = (req, file, cb) => {
     const ext = path.extname(file.originalname || '').toLowerCase();
@@ -73,11 +85,17 @@ const handleUpload = (req, res, next) => {
     });
 };
 
-router.post('/', protect, admin, handleUpload, (req, res) => {
-    if (!req.file) {
-        return res.status(400).json({ message: 'No image file uploaded.' });
+router.post('/', protect, admin, handleUpload, async (req, res, next) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ message: 'No image file uploaded.' });
+        }
+
+        const result = await uploadBufferToCloudinary(req.file.buffer);
+        return res.status(200).send(result.secure_url);
+    } catch (error) {
+        return next(error);
     }
-    return res.status(200).send(req.file.path);
 });
 
 module.exports = router;

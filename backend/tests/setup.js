@@ -1,4 +1,5 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
@@ -23,7 +24,9 @@ const connectTestDB = async () => {
             : {};
 
     mongoServer = await MongoMemoryServer.create(options);
-    await mongoose.connect(mongoServer.getUri());
+    await mongoose.connect(mongoServer.getUri(), {
+        runtimeAdapters: { os },
+    });
 };
 
 const clearTestDB = async () => {

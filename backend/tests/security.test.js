@@ -2,30 +2,20 @@ process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-jwt-secret';
 process.env.CLIENT_URL = 'https://cafe-app-woad-seven.vercel.app';
 
-jest.mock('multer-storage-cloudinary', () => {
-    const multer = require('multer');
-    return {
-        CloudinaryStorage: jest.fn().mockImplementation(() => {
-            const memStorage = multer.memoryStorage();
-            return {
-                _handleFile(req, file, cb) {
-                    memStorage._handleFile(req, file, (err, info) => {
-                        if (err) {
-                            return cb(err);
-                        }
-                        return cb(null, {
-                            ...info,
-                            path: `https://res.cloudinary.com/demo/image/upload/${file.originalname}`,
-                        });
+jest.mock('cloudinary', () => ({
+    v2: {
+        config: jest.fn(),
+        uploader: {
+            upload_stream: jest.fn((options, callback) => ({
+                end: jest.fn(() => {
+                    callback(null, {
+                        secure_url: 'https://res.cloudinary.com/demo/image/upload/latte.png',
                     });
-                },
-                _removeFile(req, file, cb) {
-                    memStorage._removeFile(req, file, cb);
-                },
-            };
-        }),
-    };
-});
+                }),
+            })),
+        },
+    },
+}));
 
 const mongoose = require('mongoose');
 const request = require('supertest');
