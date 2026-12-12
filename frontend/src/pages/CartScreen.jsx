@@ -6,6 +6,8 @@ import { useAuth } from '../context/useAuth';
 import axios from '../api/axios';
 import { toast } from 'react-toastify';
 
+const formatMoney = (value) => `$${Number(value || 0).toFixed(2)}`;
+
 const CartScreen = () => {
     const { cartItems, addToCart, removeFromCart, clearCart } = useCart();
     const { userInfo } = useAuth();
@@ -65,7 +67,7 @@ const CartScreen = () => {
 
             {cartItems.length === 0 ? (
                 <div className="bg-blue-100 border-l-4 border-blue-500 text-blue-700 p-4" role="alert">
-                    <p>Your cart is empty. <Link to="/" className="underline">Go Back</Link></p>
+                    <p>Your cart is empty. <Link to="/" className="underline font-medium">Browse the menu</Link></p>
                 </div>
             ) : (
                 <div className="flex flex-col md:flex-row gap-8">
@@ -75,36 +77,48 @@ const CartScreen = () => {
                                 {cartItems.map((item) => (
                                     <li key={item._id} className="p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
                                         <div className="flex items-center gap-4 w-full sm:w-auto">
-                                            <img src={item.image} alt={item.name} className="w-20 h-20 object-cover rounded" />
+                                            <img src={item.image} alt="" className="w-20 h-20 object-cover rounded" />
                                             <div>
-                                                <Link to={`/product/${item._id}`} className="font-semibold text-lg hover:text-yellow-600">
-                                                    {item.name}
-                                                </Link>
-                                                <p className="text-gray-500">${item.price}</p>
+                                                <p className="font-semibold text-lg text-gray-800">{item.name}</p>
+                                                <p className="text-gray-500 text-sm">
+                                                    {formatMoney(item.price)} each
+                                                    {item.qty > 1 && (
+                                                        <span className="ml-2 font-medium text-gray-700">
+                                                            · {formatMoney(item.price * item.qty)}
+                                                        </span>
+                                                    )}
+                                                </p>
                                             </div>
                                         </div>
 
                                         <div className="flex items-center gap-4">
-                                            <div className="flex items-center border border-gray-300 rounded">
+                                            <div className="flex items-center border border-gray-300 rounded" role="group" aria-label={`Quantity of ${item.name}`}>
                                                 <button
-                                                    className="px-3 py-1 hover:bg-gray-100"
+                                                    type="button"
+                                                    className="h-10 w-10 flex items-center justify-center hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-yellow-500 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                                                     onClick={() => addToCart(item, -1)}
                                                     disabled={item.qty <= 1}
+                                                    aria-label={`Decrease quantity of ${item.name}`}
                                                 >
                                                     <FaMinus size={12} />
                                                 </button>
-                                                <span className="px-3 py-1 font-medium">{item.qty}</span>
+                                                <span className="min-w-[2.5rem] text-center font-medium" aria-live="polite">{item.qty}</span>
                                                 <button
-                                                    className="px-3 py-1 hover:bg-gray-100"
+                                                    type="button"
+                                                    className="h-10 w-10 flex items-center justify-center hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-yellow-500"
                                                     onClick={() => addToCart(item, 1)}
+                                                    aria-label={`Increase quantity of ${item.name}`}
                                                 >
                                                     <FaPlus size={12} />
                                                 </button>
                                             </div>
 
                                             <button
+                                                type="button"
                                                 onClick={() => removeFromCart(item._id)}
-                                                className="text-red-500 hover:text-red-700 p-2"
+                                                className="h-10 w-10 flex items-center justify-center rounded text-red-500 hover:text-red-700 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-400"
+                                                aria-label={`Remove ${item.name} from cart`}
+                                                title="Remove"
                                             >
                                                 <FaTrash />
                                             </button>

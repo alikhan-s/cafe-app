@@ -4,6 +4,21 @@ import { toast } from 'react-toastify';
 import Loader from '../../components/Loader';
 import Message from '../../components/Message';
 
+// Shows "Dec 9, 2026, 14:05" in the admin's own locale and time zone instead of
+// the raw UTC ISO prefix ("2026-12-09"), which can be off by a day.
+const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+});
+
+const formatDateTime = (value) => {
+    if (!value) return '—';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '—' : dateTimeFormat.format(date);
+};
+
+const formatMoney = (value) => `$${Number(value || 0).toFixed(2)}`;
+
 const OrderListScreen = () => {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -103,25 +118,27 @@ const OrderListScreen = () => {
                                             {order.user && order.user.username}
                                         </td>
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
-                                            {order.createdAt.substring(0, 10)}
+                                            <time dateTime={order.createdAt} className="whitespace-nowrap">
+                                                {formatDateTime(order.createdAt)}
+                                            </time>
                                         </td>
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
-                                            ${order.totalPrice}
+                                            {formatMoney(order.totalPrice)}
                                         </td>
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
                                             {order.isPaid ? (
-                                                <span className="text-green-600 font-bold">
-                                                    {order.paidAt.substring(0, 10)}
-                                                </span>
+                                                <time dateTime={order.paidAt} className="text-green-600 font-bold whitespace-nowrap">
+                                                    {formatDateTime(order.paidAt)}
+                                                </time>
                                             ) : (
                                                 <span className="text-red-600 font-bold">No</span>
                                             )}
                                         </td>
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
                                             {order.isDelivered ? (
-                                                <span className="text-green-600 font-bold">
-                                                    {order.deliveredAt.substring(0, 10)}
-                                                </span>
+                                                <time dateTime={order.deliveredAt} className="text-green-600 font-bold whitespace-nowrap">
+                                                    {formatDateTime(order.deliveredAt)}
+                                                </time>
                                             ) : (
                                                 <span className="text-red-600 font-bold">No</span>
                                             )}

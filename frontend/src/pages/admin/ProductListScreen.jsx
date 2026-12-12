@@ -1,15 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import axios from '../../api/axios';
 import { toast } from 'react-toastify';
 import { FaEdit, FaTrash, FaPlus, FaTimes } from 'react-icons/fa';
 import Loader from '../../components/Loader';
 import Message from '../../components/Message';
+import ConfirmDialog from '../../components/ConfirmDialog';
 
 const ProductListScreen = () => {
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [loadingDelete, setLoadingDelete] = useState(false);
+    const [productToDelete, setProductToDelete] = useState(null);
 
     // Modal & Form State
     const [showModal, setShowModal] = useState(false);
@@ -60,18 +62,20 @@ const ProductListScreen = () => {
         };
     }, []);
 
-    const deleteHandler = async (id) => {
-        if (window.confirm('Are you sure you want to delete this product?')) {
-            try {
-                setLoadingDelete(true);
-                await axios.delete(`/menu/${id}`);
-                toast.success('Product deleted');
-                setLoadingDelete(false);
-                fetchProducts();
-            } catch (err) {
-                toast.error(err.response?.data?.message || err.message);
-                setLoadingDelete(false);
-            }
+    const cancelDelete = useCallback(() => setProductToDelete(null), []);
+
+    const deleteHandler = async () => {
+        if (!productToDelete) return;
+        try {
+            setLoadingDelete(true);
+            await axios.delete(`/menu/${productToDelete._id}`);
+            toast.success(`${productToDelete.name} deleted`);
+            setLoadingDelete(false);
+            setProductToDelete(null);
+            fetchProducts();
+        } catch (err) {
+            toast.error(err.response?.data?.message || err.message);
+            setLoadingDelete(false);
         }
     };
 
@@ -174,8 +178,6 @@ const ProductListScreen = () => {
                 </button>
             </div>
 
-            {loadingDelete && <Loader />}
-
             {loading ? (
                 <Loader />
             ) : error ? (
@@ -204,12 +206,16 @@ const ProductListScreen = () => {
                                             <div className="flex space-x-2">
                                                 <button
                                                     onClick={() => openEditModal(product)}
+                                                    aria-label={`Edit ${product.name}`}
+                                                    title="Edit"
                                                     className="bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-1 px-2 rounded border border-gray-300"
                                                 >
                                                     <FaEdit />
                                                 </button>
                                                 <button
-                                                    onClick={() => deleteHandler(product._id)}
+                                                    onClick={() => setProductToDelete(product)}
+                                                    aria-label={`Delete ${product.name}`}
+                                                    title="Delete"
                                                     className="bg-red-500 hover:bg-red-700 text-white font-bold py-1 px-2 rounded"
                                                 >
                                                     <FaTrash />
@@ -223,6 +229,18 @@ const ProductListScreen = () => {
                     </div>
                 </div>
             )}
+
+            <ConfirmDialog
+                open={Boolean(productToDelete)}
+                title="Delete product?"
+                confirmLabel="Delete"
+                busy={loadingDelete}
+                onConfirm={deleteHandler}
+                onCancel={cancelDelete}
+            >
+                <strong className="text-gray-900">{productToDelete?.name}</strong> will be removed from the menu.
+                This cannot be undone.
+            </ConfirmDialog>
 
             {/* --- MODAL --- */}
             {showModal && (
