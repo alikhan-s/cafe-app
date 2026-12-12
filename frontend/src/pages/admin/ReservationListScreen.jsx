@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import Loader from '../../components/Loader';
 import Message from '../../components/Message';
 import { FaCheck, FaTimes, FaTrash } from 'react-icons/fa';
+import { normalizeStatus, statusBadgeClass, statusLabel } from '../../utils/reservationStatus';
 
 const ReservationListScreen = () => {
     const [reservations, setReservations] = useState([]);
@@ -89,13 +90,13 @@ const ReservationListScreen = () => {
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">{res.guestCount}</td>
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">{res.tableNumber || 'Any'}</td>
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
-                                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${res.status === 'Confirmed' ? 'bg-green-100 text-green-800' : res.status === 'Cancelled' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'}`}>
-                                                {res.status}
+                                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusBadgeClass(res.status)}`}>
+                                                {statusLabel(res.status)}
                                             </span>
                                         </td>
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
                                             <div className="flex space-x-2">
-                                                {res.status !== 'Confirmed' && (
+                                                {normalizeStatus(res.status) !== 'confirmed' && (
                                                     <button
                                                         onClick={() => updateStatusHandler(res._id, 'confirmed')}
                                                         className="bg-green-500 hover:bg-green-700 text-white font-bold py-1 px-2 rounded"
@@ -104,7 +105,7 @@ const ReservationListScreen = () => {
                                                         <FaCheck />
                                                     </button>
                                                 )}
-                                                {res.status !== 'Cancelled' && (
+                                                {normalizeStatus(res.status) !== 'cancelled' && (
                                                     <button
                                                         onClick={() => updateStatusHandler(res._id, 'cancelled')}
                                                         className="bg-red-500 hover:bg-red-700 text-white font-bold py-1 px-2 rounded"

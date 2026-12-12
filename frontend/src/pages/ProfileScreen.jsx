@@ -4,6 +4,7 @@ import axios from '../api/axios';
 import { toast } from 'react-toastify';
 import Loader from '../components/Loader';
 import Message from '../components/Message';
+import { statusBadgeClass, statusLabel } from '../utils/reservationStatus';
 
 const ProfileScreen = () => {
     const { userInfo, updateUser } = useAuth();
@@ -234,8 +235,8 @@ const ProfileScreen = () => {
                                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">{res.guestCount}</td>
                                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">{res.tableNumber || 'Any'}</td>
                                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
-                                                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${res.status === 'Confirmed' ? 'bg-green-100 text-green-800' : res.status === 'Cancelled' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'}`}>
-                                                                {res.status}
+                                                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusBadgeClass(res.status)}`}>
+                                                                {statusLabel(res.status)}
                                                             </span>
                                                         </td>
                                                     </tr>
