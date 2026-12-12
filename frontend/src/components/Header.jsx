@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FaShoppingCart, FaUser, FaBars, FaTimes, FaUserCircle } from 'react-icons/fa';
 import { useAuth } from '../context/useAuth';
@@ -10,12 +10,31 @@ const Header = () => {
     const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState(false);
     const [dropdownOpen, setDropdownOpen] = useState(false);
+    const dropdownRef = useRef(null);
+
+    // Close the account menu on outside click or Escape, like any native menu.
+    useEffect(() => {
+        if (!dropdownOpen) return undefined;
+        const onPointerDown = (e) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setDropdownOpen(false);
+        };
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') setDropdownOpen(false);
+        };
+        document.addEventListener('mousedown', onPointerDown);
+        document.addEventListener('keydown', onKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', onPointerDown);
+            document.removeEventListener('keydown', onKeyDown);
+        };
+    }, [dropdownOpen]);
 
     const cartCount = cartItems.reduce((acc, item) => acc + item.qty, 0);
 
     const logoutHandler = () => {
         logout();
         setDropdownOpen(false);
+        setIsOpen(false);
         navigate('/login');
     };
 
@@ -38,7 +57,7 @@ const Header = () => {
                     <Link to="/reserve" className="text-gray-600 hover:text-yellow-600 font-medium transition">
                         Book a Table
                     </Link>
-                    <Link to="/cart" className="relative text-gray-600 hover:text-yellow-600 transition">
+                    <Link to="/cart" aria-label={cartCount > 0 ? `Cart, ${cartCount} items` : 'Cart'} className="relative text-gray-600 hover:text-yellow-600 transition">
                         <FaShoppingCart size={22} />
                         {/* Badge with number of items */}
                         {cartCount > 0 && (
@@ -49,9 +68,11 @@ const Header = () => {
                     </Link>
 
                     {userInfo ? (
-                        <div className="relative">
+                        <div className="relative" ref={dropdownRef}>
                             <button
                                 onClick={toggleDropdown}
+                                aria-haspopup="menu"
+                                aria-expanded={dropdownOpen}
                                 className="flex items-center space-x-2 text-gray-700 hover:text-yellow-600 focus:outline-none transition"
                             >
                                 <FaUserCircle size={24} />
@@ -124,7 +145,12 @@ const Header = () => {
 
                 {/* Mobile Menu */}
                 <div className="md:hidden">
-                    <button onClick={() => setIsOpen(!isOpen)} className="text-gray-700 focus:outline-none">
+                    <button
+                        onClick={() => setIsOpen(!isOpen)}
+                        aria-label={isOpen ? 'Close menu' : 'Open menu'}
+                        aria-expanded={isOpen}
+                        className="p-2 -mr-2 text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500 rounded"
+                    >
                         {isOpen ? <FaTimes size={24} /> : <FaBars size={24} />}
                     </button>
                 </div>
@@ -137,14 +163,33 @@ const Header = () => {
                         <Link to="/" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-yellow-600 hover:bg-yellow-50" onClick={() => setIsOpen(false)}>
                             Menu
                         </Link>
+                        <Link to="/reserve" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-yellow-600 hover:bg-yellow-50" onClick={() => setIsOpen(false)}>
+                            Book a Table
+                        </Link>
                         <Link to="/cart" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-yellow-600 hover:bg-yellow-50" onClick={() => setIsOpen(false)}>
-                            Cart
+                            Cart{cartCount > 0 ? ` (${cartCount})` : ''}
                         </Link>
                         {userInfo ? (
                             <>
                                 <Link to="/profile" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-yellow-600 hover:bg-yellow-50" onClick={() => setIsOpen(false)}>
                                     Profile ({userInfo.username})
                                 </Link>
+                                {userInfo.role === 'admin' && (
+                                    <>
+                                        <div className="border-t border-gray-100 my-1"></div>
+                                        <p className="px-3 pt-1 text-xs font-semibold uppercase tracking-wider text-gray-400">Admin</p>
+                                        <Link to="/admin/productlist" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-yellow-600 hover:bg-yellow-50" onClick={() => setIsOpen(false)}>
+                                            Products
+                                        </Link>
+                                        <Link to="/admin/orderlist" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-yellow-600 hover:bg-yellow-50" onClick={() => setIsOpen(false)}>
+                                            Orders
+                                        </Link>
+                                        <Link to="/admin/reservationlist" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-yellow-600 hover:bg-yellow-50" onClick={() => setIsOpen(false)}>
+                                            Reservations
+                                        </Link>
+                                        <div className="border-t border-gray-100 my-1"></div>
+                                    </>
+                                )}
                                 <button onClick={logoutHandler} className="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-red-600 hover:bg-red-50">
                                     Logout
                                 </button>
