@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import axios from '../../api/axios';
 import { toast } from 'react-toastify';
 import Loader from '../../components/Loader';
 import Message from '../../components/Message';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import { FaCheck, FaTimes, FaTrash } from 'react-icons/fa';
 import { normalizeStatus, statusBadgeClass, statusLabel } from '../../utils/reservationStatus';
 
@@ -10,6 +11,9 @@ const ReservationListScreen = () => {
     const [reservations, setReservations] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    // Reservation waiting for "Cancel" confirmation, and the id being updated right now.
+    const [pendingCancel, setPendingCancel] = useState(null);
+    const [updatingId, setUpdatingId] = useState(null);
 
     const fetchReservations = async () => {
         try {
@@ -47,16 +51,33 @@ const ReservationListScreen = () => {
         };
     }, []);
 
-    const updateStatusHandler = async (id, status) => {
-        if (window.confirm(`Are you sure you want to mark this as ${status}?`)) {
-            try {
-                await axios.put(`/reservations/${id}`, { status });
-                toast.success(`Reservation ${status}`);
-                fetchReservations();
-            } catch (err) {
-                toast.error(err.response?.data?.message || err.message);
-            }
+    // Confirming is safe and reversible, so it happens in one click.
+    // Cancelling tells the guest their table is gone, so it asks first (in-app dialog).
+    const updateStatus = async (id, status) => {
+        setUpdatingId(id);
+        try {
+            await axios.put(`/reservations/${id}`, { status });
+            toast.success(`Reservation ${status}`);
+            fetchReservations();
+        } catch (err) {
+            toast.error(err.response?.data?.message || err.message);
+        } finally {
+            setUpdatingId(null);
         }
+    };
+
+    const closeCancelDialog = useCallback(() => setPendingCancel(null), []);
+
+    const confirmCancel = async () => {
+        if (!pendingCancel) return;
+        await updateStatus(pendingCancel._id, 'cancelled');
+        setPendingCancel(null);
+    };
+
+    const describe = (res) => {
+        const who = res.user?.username || 'guest';
+        const when = new Date(res.date).toLocaleString();
+        return `${who}, ${when}, ${res.guestCount} ${res.guestCount === 1 ? 'guest' : 'guests'}`;
     };
 
     return (
@@ -98,20 +119,26 @@ const ReservationListScreen = () => {
                                             <div className="flex space-x-2">
                                                 {normalizeStatus(res.status) !== 'confirmed' && (
                                                     <button
-                                                        onClick={() => updateStatusHandler(res._id, 'confirmed')}
-                                                        className="bg-green-500 hover:bg-green-700 text-white font-bold py-1 px-2 rounded"
+                                                        type="button"
+                                                        onClick={() => updateStatus(res._id, 'confirmed')}
+                                                        disabled={updatingId === res._id}
+                                                        className="inline-flex items-center justify-center h-9 w-9 bg-green-500 hover:bg-green-700 text-white font-bold rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-green-500 disabled:opacity-50"
                                                         title="Confirm"
+                                                        aria-label={`Confirm reservation: ${describe(res)}`}
                                                     >
-                                                        <FaCheck />
+                                                        <FaCheck aria-hidden="true" />
                                                     </button>
                                                 )}
                                                 {normalizeStatus(res.status) !== 'cancelled' && (
                                                     <button
-                                                        onClick={() => updateStatusHandler(res._id, 'cancelled')}
-                                                        className="bg-red-500 hover:bg-red-700 text-white font-bold py-1 px-2 rounded"
+                                                        type="button"
+                                                        onClick={() => setPendingCancel(res)}
+                                                        disabled={updatingId === res._id}
+                                                        className="inline-flex items-center justify-center h-9 w-9 bg-red-500 hover:bg-red-700 text-white font-bold rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-500 disabled:opacity-50"
                                                         title="Cancel"
+                                                        aria-label={`Cancel reservation: ${describe(res)}`}
                                                     >
-                                                        <FaTimes />
+                                                        <FaTimes aria-hidden="true" />
                                                     </button>
                                                 )}
                                             </div>
@@ -123,6 +150,23 @@ const ReservationListScreen = () => {
                     </div>
                 </div>
             )}
+            <ConfirmDialog
+                open={Boolean(pendingCancel)}
+                title="Cancel this reservation?"
+                confirmLabel="Cancel reservation"
+                cancelLabel="Keep it"
+                busyLabel="Cancelling…"
+                busy={Boolean(pendingCancel) && updatingId === pendingCancel._id}
+                onConfirm={confirmCancel}
+                onCancel={closeCancelDialog}
+            >
+                {pendingCancel && (
+                    <p>
+                        <span className="font-medium text-gray-800">{describe(pendingCancel)}</span>
+                        . The guest will see the reservation as cancelled.
+                    </p>
+                )}
+            </ConfirmDialog>
         </div>
     );
 };

@@ -9,6 +9,7 @@ const ConfirmDialog = ({
     children,
     confirmLabel = 'Delete',
     cancelLabel = 'Cancel',
+    busyLabel = 'Deleting…',
     busy = false,
     onConfirm,
     onCancel,
@@ -70,7 +71,7 @@ const ConfirmDialog = ({
                         disabled={busy}
                         className="px-4 py-2 rounded-md bg-red-600 text-white font-medium hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50"
                     >
-                        {busy ? 'Deleting…' : confirmLabel}
+                        {busy ? busyLabel : confirmLabel}
                     </button>
                 </div>
             </div>
