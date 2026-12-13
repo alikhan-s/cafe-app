@@ -1,10 +1,29 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import axios from '../api/axios';
 import { toast } from 'react-toastify';
 import Loader from '../components/Loader';
 import Message from '../components/Message';
 import { statusBadgeClass, statusLabel } from '../utils/reservationStatus';
+
+// Order history: show dates in the guest's own locale and time zone (a UTC
+// ISO prefix shows the wrong day for evening orders in UTC+5) and money with
+// two decimals. Missing timestamps render as a dash instead of crashing.
+const dateFormatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+const formatDate = (value) => {
+    if (!value) return null;
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? null : dateFormatter.format(d);
+};
+
+const DateCell = ({ value }) => {
+    const text = formatDate(value);
+    return text ? <time dateTime={value}>{text}</time> : <span aria-label="not available">—</span>;
+};
+
+const formatMoney = (value) => `$${Number(value || 0).toFixed(2)}`;
 
 const ProfileScreen = () => {
     const { userInfo, updateUser } = useAuth();
@@ -175,6 +194,13 @@ const ProfileScreen = () => {
                                 <Loader />
                             ) : errorOrders ? (
                                 <Message variant="danger">{errorOrders}</Message>
+                            ) : orders.length === 0 ? (
+                                <div className="bg-white shadow-md rounded-lg p-8 text-center">
+                                    <p className="text-gray-700 font-medium">You have no orders yet.</p>
+                                    <Link to="/" className="inline-block mt-3 text-yellow-700 hover:text-yellow-800 font-semibold underline underline-offset-2">
+                                        Browse the menu
+                                    </Link>
+                                </div>
                             ) : (
                                 <div className="bg-white shadow-md rounded-lg overflow-hidden">
                                     <div className="overflow-x-auto">
@@ -192,13 +218,13 @@ const ProfileScreen = () => {
                                                 {orders.map((order) => (
                                                     <tr key={order._id}>
                                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">{order._id.substring(0, 10)}...</td>
-                                                        <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">{order.createdAt.substring(0, 10)}</td>
-                                                        <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">${order.totalPrice}</td>
-                                                        <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
-                                                            {order.isPaid ? <span className="text-green-600 font-bold">{order.paidAt.substring(0, 10)}</span> : <span className="text-red-600 font-bold">No</span>}
+                                                        <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm whitespace-nowrap"><DateCell value={order.createdAt} /></td>
+                                                        <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm whitespace-nowrap">{formatMoney(order.totalPrice)}</td>
+                                                        <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm whitespace-nowrap">
+                                                            {order.isPaid ? <span className="text-green-600 font-bold"><DateCell value={order.paidAt} /></span> : <span className="text-red-600 font-bold">No</span>}
                                                         </td>
-                                                        <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
-                                                            {order.isDelivered ? <span className="text-green-600 font-bold">{order.deliveredAt.substring(0, 10)}</span> : <span className="text-red-600 font-bold">No</span>}
+                                                        <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm whitespace-nowrap">
+                                                            {order.isDelivered ? <span className="text-green-600 font-bold"><DateCell value={order.deliveredAt} /></span> : <span className="text-red-600 font-bold">No</span>}
                                                         </td>
                                                     </tr>
                                                 ))}
@@ -214,6 +240,13 @@ const ProfileScreen = () => {
                                 <Loader />
                             ) : errorReservations ? (
                                 <Message variant="danger">{errorReservations}</Message>
+                            ) : reservations.length === 0 ? (
+                                <div className="bg-white shadow-md rounded-lg p-8 text-center">
+                                    <p className="text-gray-700 font-medium">You have no reservations yet.</p>
+                                    <Link to="/reserve" className="inline-block mt-3 text-yellow-700 hover:text-yellow-800 font-semibold underline underline-offset-2">
+                                        Book a table
+                                    </Link>
+                                </div>
                             ) : (
                                 <div className="bg-white shadow-md rounded-lg overflow-hidden">
                                     <div className="overflow-x-auto">
@@ -230,7 +263,7 @@ const ProfileScreen = () => {
                                                 {reservations.map((res) => (
                                                     <tr key={res._id}>
                                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
-                                                            {new Date(res.date).toLocaleString()}
+                                                            <DateCell value={res.date} />
                                                         </td>
                                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">{res.guestCount}</td>
                                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">{res.tableNumber || 'Any'}</td>
