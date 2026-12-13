@@ -5,21 +5,27 @@ import { useAuth } from '../context/useAuth';
 const LoginScreen = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [submitting, setSubmitting] = useState(false);
     const { login } = useAuth();
     const navigate = useNavigate();
 
     const submitHandler = async (e) => {
         e.preventDefault();
+        if (submitting) return;
+        // Block double submits and show progress while the request is in flight.
+        setSubmitting(true);
         const success = await login(email, password);
         if (success) {
             navigate('/');
+        } else {
+            setSubmitting(false);
         }
     };
 
     return (
         <div className="max-w-md mx-auto mt-10 bg-white p-8 rounded-lg shadow-md">
             <h1 className="text-2xl font-bold mb-6 text-center">Sign In</h1>
-            <form onSubmit={submitHandler}>
+            <form onSubmit={submitHandler} aria-busy={submitting}>
                 <div className="mb-4">
                     <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="email">
                         Email Address
@@ -27,6 +33,8 @@ const LoginScreen = () => {
                     <input
                         type="email"
                         id="email"
+                        autoComplete="email"
+                        required
                         placeholder="Enter email"
                         className="w-full px-3 py-2 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
                         value={email}
@@ -40,6 +48,8 @@ const LoginScreen = () => {
                     <input
                         type="password"
                         id="password"
+                        autoComplete="current-password"
+                        required
                         placeholder="Enter password"
                         className="w-full px-3 py-2 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
                         value={password}
@@ -48,15 +58,16 @@ const LoginScreen = () => {
                 </div>
                 <button
                     type="submit"
-                    className="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+                    disabled={submitting}
+                    className="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-wait"
                 >
-                    Sign In
+                    {submitting ? 'Signing in…' : 'Sign In'}
                 </button>
             </form>
             <div className="mt-4 text-center">
                 <p className="text-gray-600 text-sm">
                     New Customer?{' '}
-                    <Link to="/register" className="text-yellow-600 hover:text-yellow-800 font-semibold">
+                    <Link to="/register" className="text-yellow-700 hover:text-yellow-800 font-semibold underline underline-offset-2">
                         Register
                     </Link>
                 </p>
