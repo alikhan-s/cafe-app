@@ -1,6 +1,8 @@
 import React from 'react';
 
-const Message = ({ variant, children }) => {
+// React 19 ignores defaultProps on function components, so the default lives in
+// the parameter. Errors interrupt (role=alert); other notes are polite (role=status).
+const Message = ({ variant = 'info', children }) => {
     const getVariantClass = () => {
         switch (variant) {
             case 'danger':
@@ -15,14 +17,13 @@ const Message = ({ variant, children }) => {
     };
 
     return (
-        <div className={`border px-4 py-3 rounded relative mb-4 ${getVariantClass()}`} role="alert">
+        <div
+            className={`border px-4 py-3 rounded relative mb-4 ${getVariantClass()}`}
+            role={variant === 'danger' ? 'alert' : 'status'}
+        >
             <span className="block sm:inline">{children}</span>
         </div>
     );
-};
-
-Message.defaultProps = {
-    variant: 'info',
 };
 
 export default Message;
