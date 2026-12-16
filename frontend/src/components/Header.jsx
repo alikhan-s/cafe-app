@@ -89,13 +89,20 @@ const Header = () => {
                                     >
                                         My Profile
                                     </Link>
-                                    {/* <Link
-                                        to="/orders"
+                                    <Link
+                                        to="/profile?tab=orders"
                                         className="block px-4 py-2 text-sm text-gray-700 hover:bg-yellow-50 hover:text-yellow-600"
                                         onClick={() => setDropdownOpen(false)}
                                     >
                                         My Orders
-                                    </Link> */}
+                                    </Link>
+                                    <Link
+                                        to="/profile?tab=reservations"
+                                        className="block px-4 py-2 text-sm text-gray-700 hover:bg-yellow-50 hover:text-yellow-600"
+                                        onClick={() => setDropdownOpen(false)}
+                                    >
+                                        My Reservations
+                                    </Link>
 
                                     {/* Admin Links */}
                                     {userInfo.role === 'admin' && (
@@ -173,6 +180,12 @@ const Header = () => {
                             <>
                                 <Link to="/profile" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-yellow-600 hover:bg-yellow-50" onClick={() => setIsOpen(false)}>
                                     Profile ({userInfo.username})
+                                </Link>
+                                <Link to="/profile?tab=orders" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-yellow-600 hover:bg-yellow-50" onClick={() => setIsOpen(false)}>
+                                    My Orders
+                                </Link>
+                                <Link to="/profile?tab=reservations" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-yellow-600 hover:bg-yellow-50" onClick={() => setIsOpen(false)}>
+                                    My Reservations
                                 </Link>
                                 {userInfo.role === 'admin' && (
                                     <>

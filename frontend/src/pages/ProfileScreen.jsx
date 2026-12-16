@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import axios from '../api/axios';
 import { toast } from 'react-toastify';
@@ -45,7 +45,11 @@ const ProfileScreen = () => {
     const [loadingReservations, setLoadingReservations] = useState(true);
     const [errorReservations, setErrorReservations] = useState(null);
 
-    const [activeTab, setActiveTab] = useState('orders'); // 'orders' or 'reservations'
+    // The active tab lives in the URL (?tab=reservations) so the header menu,
+    // the back button and shared links can open the right list directly.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const activeTab = searchParams.get('tab') === 'reservations' ? 'reservations' : 'orders';
+    const setActiveTab = (tab) => setSearchParams(tab === 'orders' ? {} : { tab }, { replace: true });
 
     useEffect(() => {
         if (!userInfo) {
@@ -175,12 +179,16 @@ const ProfileScreen = () => {
                 <div className="md:w-2/3">
                     <div className="flex space-x-4 mb-4">
                         <button
+                            type="button"
+                            aria-pressed={activeTab === 'orders'}
                             className={`px-4 py-2 font-bold rounded ${activeTab === 'orders' ? 'bg-yellow-600 text-white' : 'bg-gray-200 text-gray-700'}`}
                             onClick={() => setActiveTab('orders')}
                         >
                             My Orders
                         </button>
                         <button
+                            type="button"
+                            aria-pressed={activeTab === 'reservations'}
                             className={`px-4 py-2 font-bold rounded ${activeTab === 'reservations' ? 'bg-yellow-600 text-white' : 'bg-gray-200 text-gray-700'}`}
                             onClick={() => setActiveTab('reservations')}
                         >

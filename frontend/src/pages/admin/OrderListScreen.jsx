@@ -19,10 +19,15 @@ const formatDateTime = (value) => {
 
 const formatMoney = (value) => `$${Number(value || 0).toFixed(2)}`;
 
+// "2× Classic Cappuccino, 1× Croissant" so the barista sees what to prepare.
+const itemsSummary = (items = []) =>
+    items.length ? items.map((i) => `${i.qty}× ${i.name}`).join(', ') : '—';
+
 const OrderListScreen = () => {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [deliveringId, setDeliveringId] = useState(null);
 
     const fetchOrders = async () => {
         try {
@@ -63,12 +68,16 @@ const OrderListScreen = () => {
     }, []);
 
     const deliverHandler = async (id) => {
+        if (deliveringId) return;
+        setDeliveringId(id);
         try {
             await axios.put(`/orders/${id}/deliver`, {});
             toast.success('Order marked as delivered');
-            fetchOrders();
+            await fetchOrders();
         } catch (err) {
             toast.error(err.response?.data?.message || err.message);
+        } finally {
+            setDeliveringId(null);
         }
     };
 
@@ -79,6 +88,11 @@ const OrderListScreen = () => {
                 <Loader />
             ) : error ? (
                 <Message variant="danger">{error}</Message>
+            ) : orders.length === 0 ? (
+                <div className="bg-white shadow-md rounded-lg p-10 text-center text-gray-600">
+                    <p className="text-lg font-medium">No orders yet.</p>
+                    <p className="text-sm mt-1">New orders from guests will appear here.</p>
+                </div>
             ) : (
                 <div className="bg-white shadow-md rounded-lg overflow-hidden">
                     <div className="overflow-x-auto">
@@ -90,6 +104,9 @@ const OrderListScreen = () => {
                                     </th>
                                     <th className="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                         USER
+                                    </th>
+                                    <th className="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                        ITEMS
                                     </th>
                                     <th className="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                         DATE
@@ -112,10 +129,13 @@ const OrderListScreen = () => {
                                 {orders.map((order) => (
                                     <tr key={order._id}>
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
-                                            {order._id}
+                                            <span className="font-mono text-xs text-gray-500 break-all">{order._id}</span>
                                         </td>
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
                                             {order.user && order.user.username}
+                                        </td>
+                                        <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm min-w-[12rem]">
+                                            {itemsSummary(order.orderItems)}
                                         </td>
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
                                             <time dateTime={order.createdAt} className="whitespace-nowrap">
@@ -146,10 +166,13 @@ const OrderListScreen = () => {
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
                                             {!order.isDelivered && (
                                                 <button
+                                                    type="button"
                                                     onClick={() => deliverHandler(order._id)}
-                                                    className="bg-green-500 hover:bg-green-700 text-white font-bold py-1 px-2 rounded text-xs"
+                                                    disabled={Boolean(deliveringId)}
+                                                    aria-label={`Mark as delivered: ${order.user?.username || 'guest'}, ${formatDateTime(order.createdAt)}, ${itemsSummary(order.orderItems)}`}
+                                                    className="whitespace-nowrap bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-3 rounded text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-wait"
                                                 >
-                                                    Mark Delivered
+                                                    {deliveringId === order._id ? 'Saving…' : 'Mark Delivered'}
                                                 </button>
                                             )}
                                         </td>

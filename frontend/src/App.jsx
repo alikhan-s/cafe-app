@@ -14,6 +14,7 @@ import OrderListScreen from './pages/admin/OrderListScreen';
 import ProductListScreen from './pages/admin/ProductListScreen';
 import ReservationScreen from './pages/ReservationScreen';
 import ReservationListScreen from './pages/admin/ReservationListScreen';
+import NotFoundScreen from './pages/NotFoundScreen';
 
 const App = () => {
   return (
@@ -35,6 +36,9 @@ const App = () => {
               <Route path="productlist" element={<ProductListScreen />} />
               <Route path="reservationlist" element={<ReservationListScreen />} />
             </Route>
+
+            {/* Anything else: a friendly 404 instead of a blank page */}
+            <Route path="*" element={<NotFoundScreen />} />
           </Routes>
         </main>
         <Footer />

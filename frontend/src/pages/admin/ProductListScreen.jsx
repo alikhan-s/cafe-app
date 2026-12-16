@@ -6,6 +6,9 @@ import Loader from '../../components/Loader';
 import Message from '../../components/Message';
 import ConfirmDialog from '../../components/ConfirmDialog';
 
+const formatPrice = (value) => `$${Number(value || 0).toFixed(2)}`;
+const inputClass = 'mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-yellow-500 focus:border-yellow-500 sm:text-sm';
+
 const ProductListScreen = () => {
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -61,6 +64,16 @@ const ProductListScreen = () => {
             ignore = true;
         };
     }, []);
+
+    // Escape closes the product form, like the delete dialog (not while saving).
+    useEffect(() => {
+        if (!showModal) return undefined;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape' && !loadingSave) setShowModal(false);
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [showModal, loadingSave]);
 
     const cancelDelete = useCallback(() => setProductToDelete(null), []);
 
@@ -200,7 +213,7 @@ const ProductListScreen = () => {
                                     <tr key={product._id}>
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">{product._id}</td>
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">{product.name}</td>
-                                        <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">${product.price}</td>
+                                        <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm whitespace-nowrap">{formatPrice(product.price)}</td>
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">{product.category}</td>
                                         <td className="px-5 py-5 border-b border-gray-200 bg-white text-sm">
                                             <div className="flex space-x-2">
@@ -257,45 +270,50 @@ const ProductListScreen = () => {
                                     <h3 className="text-lg leading-6 font-medium text-gray-900" id="modal-title">
                                         {isEditMode ? 'Edit Product' : 'Create Product'}
                                     </h3>
-                                    <button onClick={closeModal} className="text-gray-400 hover:text-gray-500">
-                                        <FaTimes size={20} />
+                                    <button
+                                        type="button"
+                                        onClick={closeModal}
+                                        disabled={loadingSave}
+                                        aria-label="Close"
+                                        className="p-2 -mr-2 rounded text-gray-400 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500"
+                                    >
+                                        <FaTimes size={20} aria-hidden="true" />
                                     </button>
                                 </div>
 
-                                {loadingSave && <Loader />}
-
-                                <form onSubmit={submitHandler}>
+                                <form onSubmit={submitHandler} aria-busy={loadingSave}>
                                     <div className="space-y-4">
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700">Name</label>
-                                            <input type="text" value={name} onChange={(e) => setName(e.target.value)} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-yellow-500 focus:border-yellow-500 sm:text-sm" />
+                                            <label className="block text-sm font-medium text-gray-700" htmlFor="product-name">Name</label>
+                                            <input id="product-name" type="text" value={name} onChange={(e) => setName(e.target.value)} required className={inputClass} />
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700">Price</label>
-                                            <input type="number" value={price} onChange={(e) => setPrice(e.target.value)} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-yellow-500 focus:border-yellow-500 sm:text-sm" />
+                                            <label className="block text-sm font-medium text-gray-700" htmlFor="product-price">Price, $</label>
+                                            {/* step=0.01: with the default step of 1 the browser refused prices like 3.95 */}
+                                            <input id="product-price" type="number" inputMode="decimal" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} required className={inputClass} />
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700">Image</label>
+                                            <label className="block text-sm font-medium text-gray-700" htmlFor="product-image">Image</label>
                                             <div className="flex flex-col space-y-2">
-                                                <input type="text" value={image} onChange={(e) => setImage(e.target.value)} required className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-yellow-500 focus:border-yellow-500 sm:text-sm" placeholder="Enter image URL" />
-                                                <input type="file" onChange={uploadFileHandler} className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-yellow-50 file:text-yellow-700 hover:file:bg-yellow-100" />
-                                                {uploading && <span className="text-sm text-gray-500">Uploading...</span>}
+                                                <input id="product-image" type="text" value={image} onChange={(e) => setImage(e.target.value)} required className="block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-yellow-500 focus:border-yellow-500 sm:text-sm" placeholder="Enter image URL" />
+                                                <input type="file" accept="image/*" aria-label="Upload an image file" onChange={uploadFileHandler} className="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-yellow-50 file:text-yellow-700 hover:file:bg-yellow-100" />
+                                                {uploading && <span className="text-sm text-gray-500" role="status">Uploading…</span>}
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700">Category</label>
-                                            <input type="text" value={category} onChange={(e) => setCategory(e.target.value)} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-yellow-500 focus:border-yellow-500 sm:text-sm" />
+                                            <label className="block text-sm font-medium text-gray-700" htmlFor="product-category">Category</label>
+                                            <input id="product-category" type="text" value={category} onChange={(e) => setCategory(e.target.value)} className={inputClass} />
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700">Description</label>
-                                            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows="3" className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-yellow-500 focus:border-yellow-500 sm:text-sm"></textarea>
+                                            <label className="block text-sm font-medium text-gray-700" htmlFor="product-description">Description</label>
+                                            <textarea id="product-description" value={description} onChange={(e) => setDescription(e.target.value)} rows="3" className={inputClass}></textarea>
                                         </div>
                                     </div>
                                     <div className="mt-5 sm:mt-6 sm:grid sm:grid-cols-2 sm:gap-3 sm:grid-flow-row-dense">
-                                        <button type="submit" className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-yellow-600 text-base font-medium text-white hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500 sm:col-start-2 sm:text-sm">
-                                            {isEditMode ? 'Update' : 'Create'}
+                                        <button type="submit" disabled={loadingSave || uploading} className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-yellow-600 text-base font-medium text-white hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500 disabled:opacity-60 disabled:cursor-wait sm:col-start-2 sm:text-sm">
+                                            {loadingSave ? 'Saving…' : uploading ? 'Uploading image…' : isEditMode ? 'Update' : 'Create'}
                                         </button>
-                                        <button type="button" onClick={closeModal} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500 sm:mt-0 sm:col-start-1 sm:text-sm">
+                                        <button type="button" onClick={closeModal} disabled={loadingSave} className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500 sm:mt-0 sm:col-start-1 sm:text-sm">
                                             Cancel
                                         </button>
                                     </div>

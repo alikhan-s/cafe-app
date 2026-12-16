@@ -150,15 +150,21 @@ const CartScreen = () => {
                                     <span>${totalPrice}</span>
                                 </div>
                             </div>
+                            {!userInfo && (
+                                <p className="mb-3 text-sm text-gray-600">
+                                    You need an account to order. Your cart stays here while you sign in.
+                                </p>
+                            )}
                             <button
+                                type="button"
                                 onClick={checkoutHandler}
                                 disabled={cartItems.length === 0 || loading}
-                                className={`w-full py-3 rounded-md text-white font-bold transition ${loading
+                                className={`w-full py-3 rounded-md text-white font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500 focus-visible:ring-offset-2 ${loading
                                     ? 'bg-gray-400 cursor-not-allowed'
                                     : 'bg-yellow-600 hover:bg-yellow-700'
                                     }`}
                             >
-                                {loading ? 'Processing...' : 'Proceed to Checkout'}
+                                {loading ? 'Placing order…' : userInfo ? 'Proceed to Checkout' : 'Sign in to checkout'}
                             </button>
                         </div>
                     </div>
