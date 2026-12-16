@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 
 const LoginScreen = () => {
@@ -8,6 +8,11 @@ const LoginScreen = () => {
     const [submitting, setSubmitting] = useState(false);
     const { login } = useAuth();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    // Pages like the cart send guests here with ?redirect=/cart. Only same-app
+    // paths are honored, so a crafted link cannot bounce users to another site.
+    const requested = searchParams.get('redirect') || '';
+    const redirect = requested.startsWith('/') && !requested.startsWith('//') ? requested : '/';
 
     const submitHandler = async (e) => {
         e.preventDefault();
@@ -16,7 +21,7 @@ const LoginScreen = () => {
         setSubmitting(true);
         const success = await login(email, password);
         if (success) {
-            navigate('/');
+            navigate(redirect, { replace: true });
         } else {
             setSubmitting(false);
         }
@@ -25,6 +30,11 @@ const LoginScreen = () => {
     return (
         <div className="max-w-md mx-auto mt-10 bg-white p-8 rounded-lg shadow-md">
             <h1 className="text-2xl font-bold mb-6 text-center">Sign In</h1>
+            {redirect === '/cart' && (
+                <p className="mb-6 rounded border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-900">
+                    Sign in to place your order. Your cart is saved and you will return to it right after.
+                </p>
+            )}
             <form onSubmit={submitHandler} aria-busy={submitting}>
                 <div className="mb-4">
                     <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="email">
